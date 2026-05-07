@@ -10,16 +10,13 @@ process.on('uncaughtException', (err) => {
 dotenv.config({ path: './.env' });
 const app = require('./src/app');
 
-const DB = process.env.DATABASE.replace(
-  '<PASSWORD>',
-  process.env.DATABASE_PASSWORD
-);
+// DATABASE may contain a <PASSWORD> placeholder (Atlas style); fall back to a local db
+const DB = process.env.DATABASE
+  ? process.env.DATABASE.replace('<PASSWORD>', process.env.DATABASE_PASSWORD || '')
+  : process.env.DATABASE_LOCAL || 'mongodb://localhost:27017/flipkart-clone';
 
 mongoose
-  .connect(DB, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
+  .connect(DB)
   .then(() => console.log('DB connection successful!'));
 
 const port = process.env.PORT || 3000;
