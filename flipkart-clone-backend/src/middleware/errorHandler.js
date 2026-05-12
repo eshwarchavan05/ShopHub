@@ -79,9 +79,11 @@ module.exports = (err, req, res, next) => {
     err.statusCode = err.statusCode || 500;
     err.status = err.status || 'error';
 
+    // anything other than "development" (unset, test, staging...) gets the safe prod response;
+    // previously those environments never answered and the request hung
     if (process.env.NODE_ENV === 'development') {
         sendErrorDev(err, req, res);
-    } else if (process.env.NODE_ENV === 'production') {
+    } else {
         let error = { ...err };
         error.message = err.message;
 
