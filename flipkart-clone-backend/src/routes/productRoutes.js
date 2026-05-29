@@ -1,12 +1,9 @@
 const express = require('express');
+const productController = require('../controllers/productController');
+
 const router = express.Router();
 
-router.route('/')
-    .get((req, res) => {
-        res.status(200).json({
-            status: 'success',
-            message: 'Route not implemented yet'
-        });
-    });
+router.get('/', productController.getAllProducts);
+router.get('/:idOrSlug', productController.getProduct);
 
 module.exports = router;
