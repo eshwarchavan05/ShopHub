@@ -28,7 +28,13 @@ exports.getCart = catchAsync(async (req, res, next) => {
 });
 
 exports.addToCart = catchAsync(async (req, res, next) => {
-    const { productId, quantity } = req.body;
+    const { productId } = req.body;
+    // body values can arrive as strings ("2"), which made += concatenate
+    const quantity = req.body.quantity === undefined ? 1 : Number(req.body.quantity);
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        return next(new AppError('Quantity must be a positive whole number', 400));
+    }
 
     // Check if product exists
     const product = await Product.findById(productId);
@@ -100,7 +106,12 @@ exports.removeFromCart = catchAsync(async (req, res, next) => {
 });
 
 exports.updateCartItem = catchAsync(async (req, res, next) => {
-    const { productId, quantity } = req.body;
+    const { productId } = req.body;
+    const quantity = Number(req.body.quantity);
+
+    if (!Number.isInteger(quantity) || quantity < 0) {
+        return next(new AppError('Quantity must be 0 or a positive whole number', 400));
+    }
 
     let cart = await Cart.findOne({ user: req.user.id });
 
