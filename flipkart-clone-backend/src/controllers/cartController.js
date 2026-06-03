@@ -59,7 +59,11 @@ exports.addToCart = catchAsync(async (req, res, next) => {
         const existingItemIndex = cart.items.findIndex(item => item.product.toString() === productId);
 
         if (existingItemIndex > -1) {
-            cart.items[existingItemIndex].quantity += quantity;
+            const newQty = cart.items[existingItemIndex].quantity + quantity;
+            if (newQty > product.stock) {
+                return next(new AppError(`Only ${product.stock} left in stock`, 400));
+            }
+            cart.items[existingItemIndex].quantity = newQty;
         } else {
             cart.items.push({ product: productId, quantity });
         }
@@ -123,6 +127,10 @@ exports.updateCartItem = catchAsync(async (req, res, next) => {
 
     if (itemIndex > -1) {
         if (quantity > 0) {
+            const product = await Product.findById(productId).select('stock');
+            if (!product || product.stock < quantity) {
+                return next(new AppError(`Only ${product ? product.stock : 0} left in stock`, 400));
+            }
             cart.items[itemIndex].quantity = quantity;
         } else {
             cart.items.splice(itemIndex, 1);
