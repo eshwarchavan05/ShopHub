@@ -3,11 +3,29 @@ const Product = require('../models/Product');
 const AppError = require('../utils/AppError');
 const catchAsync = require('../utils/catchAsync');
 
-exports.getCart = catchAsync(async (req, res, next) => {
-    let cart = await Cart.findOne({ user: req.user.id }).populate({
+const CART_PRODUCT_FIELDS = 'name price images slug stock';
+
+// Populates products and fills in totals (they were stored as 0 forever)
+const sendCart = async (res, cartId) => {
+    const cart = await Cart.findById(cartId).populate({
         path: 'items.product',
-        select: 'name price images slug stock' // Select necessary fields
+        select: CART_PRODUCT_FIELDS
     });
+
+    // drop items whose product was removed from the catalogue
+    cart.items = cart.items.filter(item => item.product);
+    cart.totalQuantity = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+    cart.totalPrice = cart.items.reduce((sum, item) => sum + item.quantity * item.product.price, 0);
+    await cart.save();
+
+    res.status(200).json({
+        status: 'success',
+        data: { cart }
+    });
+};
+
+exports.getCart = catchAsync(async (req, res, next) => {
+    const cart = await Cart.findOne({ user: req.user.id }).select('_id');
 
     if (!cart) {
         // Return empty cart structure if not found (or create one)
@@ -19,12 +37,7 @@ exports.getCart = catchAsync(async (req, res, next) => {
         });
     }
 
-    res.status(200).json({
-        status: 'success',
-        data: {
-            cart
-        }
-    });
+    await sendCart(res, cart._id);
 });
 
 exports.addToCart = catchAsync(async (req, res, next) => {
@@ -70,18 +83,7 @@ exports.addToCart = catchAsync(async (req, res, next) => {
         await cart.save();
     }
 
-    // Populate for response
-    const populatedCart = await Cart.findById(cart._id).populate({
-        path: 'items.product',
-        select: 'name price images slug stock'
-    });
-
-    res.status(200).json({
-        status: 'success',
-        data: {
-            cart: populatedCart
-        }
-    });
+    await sendCart(res, cart._id);
 });
 
 exports.removeFromCart = catchAsync(async (req, res, next) => {
@@ -96,17 +98,7 @@ exports.removeFromCart = catchAsync(async (req, res, next) => {
     cart.items = cart.items.filter(item => item.product.toString() !== productId);
     await cart.save();
 
-    const populatedCart = await Cart.findById(cart._id).populate({
-        path: 'items.product',
-        select: 'name price images slug stock'
-    });
-
-    res.status(200).json({
-        status: 'success',
-        data: {
-            cart: populatedCart
-        }
-    });
+    await sendCart(res, cart._id);
 });
 
 exports.updateCartItem = catchAsync(async (req, res, next) => {
@@ -140,17 +132,7 @@ exports.updateCartItem = catchAsync(async (req, res, next) => {
         return next(new AppError('Product not in cart', 404));
     }
 
-    const populatedCart = await Cart.findById(cart._id).populate({
-        path: 'items.product',
-        select: 'name price images slug stock'
-    });
-
-    res.status(200).json({
-        status: 'success',
-        data: {
-            cart: populatedCart
-        }
-    });
+    await sendCart(res, cart._id);
 });
 
 exports.clearCart = catchAsync(async (req, res, next) => {
