@@ -1,31 +1,53 @@
 const Order = require('../models/Order');
+const Product = require('../models/Product');
+const Cart = require('../models/Cart');
 const AppError = require('../utils/AppError');
 const catchAsync = require('../utils/catchAsync');
 
-exports.createOrder = catchAsync(async (req, res, next) => {
-    const {
-        orderItems,
-        shippingAddress,
-        paymentMethod,
-        itemsPrice,
-        taxPrice,
-        shippingPrice,
-        totalPrice
-    } = req.body;
+const FREE_SHIPPING_ABOVE = 500;
+const SHIPPING_FEE = 40;
 
-    if (orderItems && orderItems.length === 0) {
+exports.createOrder = catchAsync(async (req, res, next) => {
+    const { orderItems, shippingAddress, paymentMethod } = req.body;
+
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
         return next(new AppError('No order items', 400));
     }
 
+    // Prices come from the database, never from the client
+    const items = [];
+    for (const { product: productId, quantity } of orderItems) {
+        const qty = Number(quantity);
+        if (!Number.isInteger(qty) || qty < 1) {
+            return next(new AppError('Each item needs a positive whole quantity', 400));
+        }
+        const product = await Product.findOne({ _id: productId, isActive: true });
+        if (!product) return next(new AppError('One of the products is no longer available', 400));
+        if (product.stock < qty) {
+            return next(new AppError(`Only ${product.stock} of "${product.name}" left in stock`, 400));
+        }
+        items.push({
+            product: product._id,
+            name: product.name,
+            quantity: qty,
+            price: product.price,
+            image: product.images?.[0]?.url
+        });
+    }
+
+    const itemsPrice = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const shippingPrice = itemsPrice >= FREE_SHIPPING_ABOVE ? 0 : SHIPPING_FEE;
+    const taxPrice = 0; // listed prices are GST-inclusive
+
     const order = new Order({
         user: req.user._id,
-        orderItems,
+        orderItems: items,
         shippingAddress,
         paymentMethod,
         itemsPrice,
         taxPrice,
         shippingPrice,
-        totalPrice
+        totalPrice: itemsPrice + taxPrice + shippingPrice
     });
 
     const createdOrder = await order.save();
@@ -36,8 +58,6 @@ exports.createOrder = catchAsync(async (req, res, next) => {
             order: createdOrder
         }
     });
-
-    // Here you would also clear the cart ideally
 });
 
 exports.getOrderById = catchAsync(async (req, res, next) => {
