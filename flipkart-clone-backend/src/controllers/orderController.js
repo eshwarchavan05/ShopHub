@@ -50,7 +50,28 @@ exports.createOrder = catchAsync(async (req, res, next) => {
         totalPrice: itemsPrice + taxPrice + shippingPrice
     });
 
+    // Reserve stock with a conditional update so two buyers can't both take the last unit
+    const reserved = [];
+    for (const item of items) {
+        const ok = await Product.updateOne(
+            { _id: item.product, stock: { $gte: item.quantity } },
+            { $inc: { stock: -item.quantity, sold: item.quantity } }
+        );
+        if (ok.modifiedCount === 0) {
+            await Promise.all(reserved.map(r => Product.updateOne(
+                { _id: r.product }, { $inc: { stock: r.quantity, sold: -r.quantity } })));
+            return next(new AppError(`"${item.name}" just went out of stock`, 409));
+        }
+        reserved.push(item);
+    }
+
     const createdOrder = await order.save();
+
+    // remove ordered products from the cart
+    await Cart.updateOne(
+        { user: req.user._id },
+        { $pull: { items: { product: { $in: items.map(i => i.product) } } } }
+    );
 
     res.status(201).json({
         status: 'success',
