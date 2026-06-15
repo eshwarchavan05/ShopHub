@@ -116,6 +116,16 @@ exports.updateOrderToPaid = catchAsync(async (req, res, next) => {
         return next(new AppError('Order not found', 404));
     }
 
+    if (order.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+        return next(new AppError('Not authorized to update this order', 403));
+    }
+    if (order.isPaid) {
+        return next(new AppError('Order is already paid', 400));
+    }
+    if (order.status === 'Cancelled') {
+        return next(new AppError('Cannot pay for a cancelled order', 400));
+    }
+
     order.isPaid = true;
     order.paidAt = Date.now();
     // Payment result from gateway would go here
