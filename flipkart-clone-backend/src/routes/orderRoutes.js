@@ -18,4 +18,7 @@ router.route('/:id')
 router.route('/:id/pay')
     .put(orderController.updateOrderToPaid);
 
+router.route('/:id/cancel')
+    .patch(orderController.cancelOrder);
+
 module.exports = router;

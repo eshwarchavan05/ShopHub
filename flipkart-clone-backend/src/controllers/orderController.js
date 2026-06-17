@@ -143,3 +143,31 @@ exports.updateOrderToPaid = catchAsync(async (req, res, next) => {
         data: { order: updatedOrder }
     });
 });
+
+exports.cancelOrder = catchAsync(async (req, res, next) => {
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+        return next(new AppError('Order not found', 404));
+    }
+    if (order.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+        return next(new AppError('Not authorized to cancel this order', 403));
+    }
+    if (['Shipped', 'Delivered', 'Cancelled'].includes(order.status)) {
+        return next(new AppError(`Order is already ${order.status.toLowerCase()}`, 400));
+    }
+
+    order.status = 'Cancelled';
+    await order.save();
+
+    // put the stock back
+    await Promise.all(order.orderItems.map(item => Product.updateOne(
+        { _id: item.product },
+        { $inc: { stock: item.quantity, sold: -item.quantity } }
+    )));
+
+    res.status(200).json({
+        status: 'success',
+        data: { order }
+    });
+});
