@@ -1,12 +1,12 @@
 const express = require('express');
+const adminController = require('../controllers/adminController');
+const authController = require('../controllers/authController');
+
 const router = express.Router();
 
-router.route('/')
-    .get((req, res) => {
-        res.status(200).json({
-            status: 'success',
-            message: 'Route not implemented yet'
-        });
-    });
+router.use(authController.protect, authController.restrictTo('admin'));
+
+router.get('/orders', adminController.getAllOrders);
+router.patch('/orders/:id/status', adminController.updateOrderStatus);
 
 module.exports = router;
