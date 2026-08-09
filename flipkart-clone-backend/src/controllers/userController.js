@@ -1,4 +1,6 @@
 const User = require('../models/User');
+const Wishlist = require('../models/Wishlist');
+const Product = require('../models/Product');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
 
@@ -59,4 +61,41 @@ exports.getAllUsers = catchAsync(async (req, res, next) => {
         results: users.length,
         data: { users }
     });
+});
+
+// ── Wishlist ──
+
+const sendWishlist = async (res, userId) => {
+    const wishlist = await Wishlist.findOne({ user: userId })
+        .populate('products', 'name price mrp discount images slug ratingsAverage');
+    res.status(200).json({
+        status: 'success',
+        data: { products: wishlist ? wishlist.products : [] }
+    });
+};
+
+exports.getWishlist = catchAsync(async (req, res, next) => {
+    await sendWishlist(res, req.user._id);
+});
+
+exports.addToWishlist = catchAsync(async (req, res, next) => {
+    const { productId } = req.params;
+    if (!(await Product.exists({ _id: productId, isActive: true }))) {
+        return next(new AppError('Product not found', 404));
+    }
+
+    await Wishlist.findOneAndUpdate(
+        { user: req.user._id },
+        { $addToSet: { products: productId } },
+        { upsert: true }
+    );
+    await sendWishlist(res, req.user._id);
+});
+
+exports.removeFromWishlist = catchAsync(async (req, res, next) => {
+    await Wishlist.updateOne(
+        { user: req.user._id },
+        { $pull: { products: req.params.productId } }
+    );
+    await sendWishlist(res, req.user._id);
 });

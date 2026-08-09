@@ -9,6 +9,11 @@ router.use(authController.protect);
 
 router.get('/me', userController.getMe, userController.getUser);
 router.patch('/updateMe', userController.updateMe);
+
+router.get('/me/wishlist', userController.getWishlist);
+router.route('/me/wishlist/:productId')
+    .post(userController.addToWishlist)
+    .delete(userController.removeFromWishlist);
 // router.delete('/deleteMe', userController.deleteMe);
 
 // Restrict to admin only
