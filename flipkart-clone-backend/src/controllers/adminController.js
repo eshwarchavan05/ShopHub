@@ -58,3 +58,32 @@ exports.updateOrderStatus = catchAsync(async (req, res, next) => {
         data: { order }
     });
 });
+
+exports.getDashboardStats = catchAsync(async (req, res, next) => {
+    const Product = require('../models/Product');
+    const User = require('../models/User');
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    const [revenue, byStatus, lowStock, newUsers] = await Promise.all([
+        Order.aggregate([
+            { $match: { isPaid: true, createdAt: { $gte: since } } },
+            { $group: { _id: null, total: { $sum: '$totalPrice' }, orders: { $sum: 1 } } }
+        ]),
+        Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+        Product.find({ isActive: true, stock: { $lte: 5 } }).select('name stock').limit(20),
+        User.countDocuments({ createdAt: { $gte: since } })
+    ]);
+
+    res.status(200).json({
+        status: 'success',
+        data: {
+            last30Days: {
+                revenue: revenue[0]?.total || 0,
+                paidOrders: revenue[0]?.orders || 0,
+                newUsers
+            },
+            ordersByStatus: Object.fromEntries(byStatus.map(s => [s._id, s.count])),
+            lowStock
+        }
+    });
+});
