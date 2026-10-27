@@ -1,96 +1,58 @@
-# 🛒 ShopHub – Flipkart Clone
+# 🛒 ShopHub – Flipkart-style E-commerce
 
-ShopHub is a modern e-commerce frontend application inspired by Flipkart. Built using React and Tailwind CSS, it focuses on clean UI design, component-based architecture, and responsive layout.
+ShopHub is an e-commerce project inspired by Flipkart. The main piece is a Node.js / Express / MongoDB
+REST API (`flipkart-clone-backend`), with a React + Vite frontend in progress (`flipkart-clone-frontend`).
 
 ---
 
-## 🚀 Features
+## 🚀 Backend features
 
-* 🏠 Responsive homepage UI
-* 🧭 Navigation bar (Flipkart-style layout)
-* 🛍️ Product listing section
-* 📱 Mobile-friendly design
-* ⚡ Fast development with Vite
+* 🔐 JWT auth (signup, login, password reset, email verification) with request validation
+* 🛍️ Products – filtering (`price[lte]=…`), text search, sorting, field selection and pagination
+* 🧑‍💼 Seller / admin product management (soft delete keeps old orders intact)
+* 🛒 Cart with stock checks and computed totals
+* 📦 Orders – prices calculated on the server, stock reserved atomically, cancel & restock
+* ⭐ Reviews with automatic rating averages and a verified-purchase flag
+* ❤️ Wishlist
+* 📊 Admin – order list, status transitions, 30-day dashboard stats
 
 ---
 
 ## 🛠️ Tech Stack
 
-* **Frontend:** React.js, Tailwind CSS
-* **Build Tool:** Vite
-* **Package Manager:** npm
-* **Version Control:** Git & GitHub
+* **API:** Node.js, Express, Mongoose
+* **Security:** helmet, rate limiting, mongo-sanitize, express-validator
+* **Tests:** Jest + Supertest
+* **Frontend (WIP):** React, Vite, Tailwind CSS
 
 ---
 
-## 📂 Project Structure
-
-```text
-src/
-│── components/      # Reusable UI components
-│── pages/           # Page-level components
-│── assets/          # Images and static files
-│── App.jsx          # Main app component
-│── main.jsx         # Entry point
-```
-
----
-
-## ⚙️ Installation & Setup
-
-1. Clone the repository:
+## ⚙️ Running the backend
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/shophub.git
-```
-
-2. Navigate into the project:
-
-```bash
-cd shophub
-```
-
-3. Install dependencies:
-
-```bash
+cd flipkart-clone-backend
 npm install
-```
-
-4. Run the development server:
-
-```bash
-npm run dev
+cp .env.example .env      # set DATABASE_LOCAL and JWT_SECRET at minimum
+npm run dev               # http://localhost:3000
+npm test
 ```
 
 ---
 
-## 📸 Screenshots
+## 📡 API overview (`/api/v1`)
 
-> Add screenshots here after building UI (homepage, navbar, etc.)
-
----
-
-## 🎯 Future Enhancements
-
-* 🛒 Add to cart functionality
-* 🔐 User authentication
-* 💳 Payment integration
-* 🌐 Backend integration (Node.js, MongoDB)
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to fork the repository and submit a pull request.
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/signup`, `POST /auth/login`, `GET /auth/logout`, `POST /auth/forgot-password` |
+| Products | `GET /products`, `GET /products/:idOrSlug`, `POST /products`, `PATCH/DELETE /products/:id` |
+| Cart | `GET/POST/PATCH/DELETE /cart`, `DELETE /cart/:productId` |
+| Orders | `POST /orders`, `GET /orders/myorders`, `GET /orders/:id`, `PUT /orders/:id/pay`, `PATCH /orders/:id/cancel` |
+| Reviews | `GET/POST /reviews/product/:productId`, `DELETE /reviews/:id` |
+| Wishlist | `GET /users/me/wishlist`, `POST/DELETE /users/me/wishlist/:productId` |
+| Admin | `GET /admin/stats`, `GET /admin/orders`, `PATCH /admin/orders/:id/status` |
 
 ---
 
-## 📌 Author
+## 👨‍💻 Author
 
-* Eshwar
-
----
-
-## ⭐ Support
-
-If you found this project helpful, give it a ⭐ on GitHub!
+**Eshwar Chavan** – [GitHub](https://github.com/eshwarchavan05)
