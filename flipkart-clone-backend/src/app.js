@@ -6,6 +6,7 @@ const cors = require('cors');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
+const mongoose = require('mongoose');
 
 const AppError = require('./utils/AppError');
 const globalErrorHandler = require('./middleware/errorHandler');
@@ -73,7 +74,8 @@ app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/admin', adminRoutes);
 
 app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'OK', timestamp: new Date() });
+    const db = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+    res.status(200).json({ status: 'OK', db, uptime: Math.round(process.uptime()), timestamp: new Date() });
 });
 
 // 3) HANDLE UNHANDLED ROUTES
